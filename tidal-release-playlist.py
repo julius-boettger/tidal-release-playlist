@@ -1,16 +1,21 @@
-# run --login once, then scheduled without args
-
 import argparse
 import sys
 import tidalapi
 import os
 from pathlib import Path
 from datetime import date
+from platformdirs import user_state_dir
 
 
 PLAYLIST_NAME_ENV_VAR = "TIDAL_RELEASE_PLAYLIST_NAME"
-SESSION_FILE = Path(__file__).resolve().with_name("tidal-session.json")
-LAST_RUN_DATE_FILE = Path(__file__).resolve().with_name("last-run.txt")
+SESSION_FILE_NAME = "tidal-session.json"
+LAST_RUN_DATE_FILE_NAME = "last-run.txt"
+
+# on linux, this is ~/.local/state
+state_dir = Path(user_state_dir("tidal-release-playlist"))
+state_dir.mkdir(parents=True, exist_ok=True) # create if necessary 
+last_run_date_path = state_dir / LAST_RUN_DATE_FILE_NAME
+session_path = state_dir / SESSION_FILE_NAME
 
 
 def paginate(fetch_method):
@@ -57,12 +62,12 @@ def get_playlist(session: tidalapi.session.Session) -> tidalapi.playlist.UserPla
 
 
 def set_last_run_today():
-    LAST_RUN_DATE_FILE.write_text(date.today().isoformat(), encoding="utf-8")
+    last_run_date_path.write_text(date.today().isoformat(), encoding="utf-8")
 
 
 def get_last_run():
-    if LAST_RUN_DATE_FILE.exists():
-        last_run = date.fromisoformat(LAST_RUN_DATE_FILE.read_text(encoding="utf-8").strip())
+    if last_run_date_path.exists():
+        last_run = date.fromisoformat(last_run_date_path.read_text(encoding="utf-8").strip())
         if last_run == date.today():
             print("Already ran today")
             sys.exit(0)
@@ -88,7 +93,7 @@ def main(session: tidalapi.session.Session):
         print(f"{artist.name}:{" Nothing new" if len(tracks) == 0 else ""}")
         for track in tracks:
             print(f"- {track.album.available_release_date.date()}: {track.name} ({track.album.name})")
-        # just one api call, does not add duplicates
+        # just one api call per artist, does not add duplicates
         if len(tracks) != 0:
             playlist.add([str(track.id) for track in tracks], allow_duplicates=False)
     print("Checked all followed artists, writing today as last run")
@@ -109,19 +114,19 @@ if __name__ == "__main__":
         if not session.check_login():
             print("Login failed")
             sys.exit(1)
-        session.save_session_to_file(SESSION_FILE)
+        session.save_session_to_file(session_path)
         print(f"Successfully logged in, session saved")
         sys.exit(0)
 
     # headless login, expecting session file
     session = tidalapi.Session()
-    session.load_session_from_file(SESSION_FILE)
+    session.load_session_from_file(session_path)
     if not session.check_login():
         print("Not logged in, run with --login")
         sys.exit(1)
-    session.save_session_to_file(SESSION_FILE)
+    session.save_session_to_file(session_path)
 
     try:
         main(session)
     finally:
-        session.save_session_to_file(SESSION_FILE)
+        session.save_session_to_file(session_path)

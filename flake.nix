@@ -16,6 +16,7 @@
         packages = with pkgs; [
           (pkgs.python3.withPackages (pypkgs: with pypkgs; [
             tidalapi
+            platformdirs
           ]))
         ];
       };
