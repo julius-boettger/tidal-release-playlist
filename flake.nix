@@ -11,6 +11,29 @@
     }));
   in
   {
+    packages = eachSystem (system: pkgs: rec {
+      default = tidal-release-playlist;
+      tidal-release-playlist = with pkgs; python3Packages.buildPythonApplication rec {
+        pname = "tidal-release-playlist";
+        version = "0.1.0";
+        pyproject = false;
+      
+        src = ./${pname}.py;
+        dontUnpack = true;
+      
+        dependencies = with python3Packages; [
+          tidalapi
+          platformdirs
+        ];
+      
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 $src $out/bin/${pname}
+          runHook postInstall
+        '';
+      };
+    });
+
     devShells = eachSystem (system: pkgs: {
       default = pkgs.mkShell {
         packages = with pkgs; [
