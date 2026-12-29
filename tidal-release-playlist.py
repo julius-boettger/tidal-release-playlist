@@ -73,13 +73,12 @@ def get_last_run():
         if last_run == date.today():
             print("Already ran today")
             sys.exit(0)
-        else:
-            print(f"Last ran on {last_run}")
+        print(f"Last ran on {last_run}")
         return last_run
     else:
         print("File with last run date did not exist, writing today")
         set_last_run_today()
-        sys.exit(1)
+        sys.exit(0)
 
 
 def main(session: tidalapi.session.Session):
