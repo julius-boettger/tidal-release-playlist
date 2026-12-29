@@ -1,0 +1,3 @@
+# same versions as with flake.nix/.lock
+tidalapi==0.8.11
+platformdirs==4.10.0
