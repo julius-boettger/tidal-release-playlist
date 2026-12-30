@@ -33,6 +33,7 @@ def paginate(fetch_method):
 def tracks_released_after(artist: tidalapi.artist.Artist, cutoff_date: date) -> list[tidalapi.media.Track]:
     seen_keys = set()
     result = []
+    # loop through albums first => albums get seen / added first
     for fetch_method in (artist.get_albums, artist.get_ep_singles):
         for album in paginate(fetch_method):
             release_date = album.available_release_date
@@ -96,7 +97,7 @@ def main(session: tidalapi.session.Session):
             print(f"- {track.album.available_release_date.date()}: {track.name} ({track.album.name})")
         # just one api call per artist, does not add duplicates
         if len(tracks) != 0:
-            playlist.add([str(track.id) for track in tracks], allow_duplicates=False)
+            playlist.add([str(track.id) for track in tracks], limit=len(tracks), allow_duplicates=False)
     print("Checked all followed artists, writing today as last run")
     set_last_run_today()
 
