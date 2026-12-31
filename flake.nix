@@ -15,7 +15,7 @@
       default = tidal-release-playlist;
       tidal-release-playlist = with pkgs; python3Packages.buildPythonApplication rec {
         pname = "tidal-release-playlist";
-        version = "0.1.0";
+        version = "git";
         pyproject = false;
       
         src = ./${pname}.py;
