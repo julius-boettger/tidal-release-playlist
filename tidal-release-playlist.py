@@ -31,7 +31,7 @@ def paginate(fetch_method):
         offset += PAGE_SIZE
 
 
-def tracks_released_after(artist: tidalapi.artist.Artist, cutoff_date: date, ignore_keys: set[str | int], today: date) -> tuple[list[tidalapi.media.Track], set[str | int]]:
+def tracks_released_after(artist: tidalapi.artist.Artist, cutoff_date: date, today: date, ignore_keys: set[str | int]) -> tuple[list[tidalapi.media.Track], set[str | int]]:
     seen_keys = ignore_keys
     keys_released_today = set()
     result = []
@@ -41,7 +41,7 @@ def tracks_released_after(artist: tidalapi.artist.Artist, cutoff_date: date, ign
             release_date = album.available_release_date
             # strict less-than comparison to not miss songs later released that day.
             # songs already seen on the last run should be ignored through seen_keys / ignored_keys
-            if release_date is None or release_date.date() < cutoff_date:
+            if release_date is None or release_date.date() < cutoff_date: # or release_date.date() > today
                 continue
             for track in album.tracks():
                 # avoid returning tracks with the same key (duplicates)
@@ -97,7 +97,7 @@ def run(session: tidalapi.session.Session):
     today = date.today()
 
     playlist = get_playlist(session)
-    cutoff_date, ignored_keys = get_last_run(today)
+    cutoff_date, ignore_keys = get_last_run(today)
 
     # get _all_ (paginated) followed artists
     artists = session.user.favorites.artists_paginated()
@@ -105,7 +105,7 @@ def run(session: tidalapi.session.Session):
     tracks_added = 0
     print(f"Checking {len(artists)} followed artists...")
     for artist in artists:
-        tracks, keys_released_today_inner = tracks_released_after(artist, cutoff_date, ignored_keys, today)
+        tracks, keys_released_today_inner = tracks_released_after(artist, cutoff_date, today, ignore_keys)
         keys_released_today.update(keys_released_today_inner)
         tracks_added += len(tracks)
         print(f"{artist.name}:{" Nothing new" if len(tracks) == 0 else ""}")
